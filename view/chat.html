@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { background-color: #0f0f0f; margin: 0; font-family: Arial, sans-serif; color: #e0e0e0; }
+
+        /* Join Room View */
+        #joinSection {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .join-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            background: #1a1a2e;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            border: 1px solid #2a2a4a;
+        }
+        .join-card h2 { text-align: center; margin-bottom: 1.5rem; color: #7c3aed; }
+        .join-card .form-label { color: #a0a0b8; }
+        .join-card .form-control,
+        .join-card .form-select {
+            background-color: #16162a;
+            border: 1px solid #2a2a4a;
+            color: #e0e0e0;
+        }
+        .join-card .form-control:focus,
+        .join-card .form-select:focus {
+            background-color: #16162a;
+            border-color: #7c3aed;
+            color: #e0e0e0;
+            box-shadow: 0 0 0 0.2rem rgba(124,58,237,0.25);
+        }
+        .join-card .form-select option { background: #16162a; color: #e0e0e0; }
+
+        /* Chat View */
+        #chatSection { display: none; height: 100vh; }
+        .chat-container { display: flex; height: 100vh; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px;
+            background: #111127;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            border-right: 1px solid #2a2a4a;
+        }
+        .sidebar h4 { color: #7c3aed; margin-bottom: 0.3rem; }
+        .sidebar .room-name { color: #a78bfa; font-size: 0.9rem; margin-bottom: 1rem; }
+        .sidebar .members-title { color: #666680; font-size: 0.85rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .sidebar .member { padding: 0.3rem 0; font-size: 0.9rem; color: #c0c0d0; }
+        .sidebar .bottom-actions { margin-top: auto; }
+        .sidebar .bottom-actions button { width: 100%; margin-bottom: 0.5rem; }
+
+        /* Chat area */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0f0f0f;
+        }
+        .chat-header {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            padding: 0.75rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        .message {
+            margin-bottom: 1rem;
+            max-width: 70%;
+        }
+        .message.own { margin-left: auto; }
+        .message .msg-sender {
+            font-size: 0.75rem;
+            color: #666680;
+            margin-bottom: 2px;
+        }
+        .message .msg-bubble {
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            border: 1px solid #2a2a4a;
+        }
+        .message.own .msg-bubble {
+            background: #2d1b69;
+            border-color: #7c3aed;
+        }
+        .message.bot .msg-bubble {
+            background: #1a2a1a;
+            border-color: #2a4a2a;
+            font-style: italic;
+            color: #8bc34a;
+        }
+        .message .msg-time {
+            font-size: 0.7rem;
+            color: #555;
+            margin-top: 2px;
+        }
+        .typing-indicator {
+            padding: 0.3rem 1rem;
+            font-size: 0.85rem;
+            color: #a78bfa;
+            font-style: italic;
+            height: 24px;
+        }
+        .chat-input {
+            display: flex;
+            padding: 0.75rem 1rem;
+            background: #1a1a2e;
+            border-top: 1px solid #2a2a4a;
+        }
+        .chat-input input {
+            flex: 1;
+            border: 1px solid #2a2a4a;
+            border-radius: 5px;
+            padding: 0.5rem 1rem;
+            margin-right: 0.5rem;
+            outline: none;
+            background: #16162a;
+            color: #e0e0e0;
+        }
+        .chat-input input:focus {
+            border-color: #7c3aed;
+        }
+        .chat-input input::placeholder { color: #555; }
+        .chat-input button {
+            border-radius: 5px;
+        }
+        .btn-success {
+            background-color: #7c3aed;
+            border-color: #7c3aed;
+        }
+        .btn-success:hover {
+            background-color: #6d28d9;
+            border-color: #6d28d9;
+        }
+
+        /* Private message styles */
+        .dm-section { border-top: 1px solid #2a2a4a; padding-top: 0.5rem; margin-top: 0.5rem; }
+        .dm-user {
+            padding: 0.3rem 0.5rem;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: #c0c0d0;
+        }
+        .dm-user:hover { background: #2a2a4a; }
+        .dm-user.active { background: #7c3aed; color: white; }
+
+        .dm-badge {
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            font-size: 0.7rem;
+            padding: 0 5px;
+            margin-left: 5px;
+            display: none;
+        }
+
+        /* Scrollbar */
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-track { background: #0f0f0f; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 3px; }
+        .chat-messages::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
+
+        /* Button overrides */
+        .btn-outline-light { border-color: #2a2a4a; color: #a0a0b8; }
+        .btn-outline-light:hover { background: #2a2a4a; color: #e0e0e0; }
+        .btn-warning { background-color: #f59e0b; border-color: #f59e0b; color: #000; }
+        .btn-danger { background-color: #ef4444; border-color: #ef4444; }
+    </style>
+</head>
+<body>
+
+    <!-- JOIN ROOM SECTION -->
+    <div id="joinSection">
+        <div class="join-card">
+            <h2>Chat app</h2>
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" class="form-control" id="displayUsername" readonly>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Room</label>
+                <select class="form-select" id="roomSelect">
+                    <option value="devops">DevOps</option>
+                    <option value="cloud computing">Cloud Computing</option>
+                    <option value="covid19">Covid19</option>
+                    <option value="sports">Sports</option>
+                    <option value="nodeJS">NodeJS</option>
+                </select>
+            </div>
+            <button class="btn w-100" id="joinBtn" style="background-color:#7c3aed;border-color:#7c3aed;color:white;">Join Chat Room</button>
+            <button class="btn btn-outline-danger w-100 mt-2" id="logoutBtnJoin">Logout</button>
+        </div>
+    </div>
+
+    <!-- CHAT SECTION -->
+    <div id="chatSection">
+        <div class="chat-container">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <h4>Chat app</h4>
+                <div class="room-name" id="sidebarRoom">Room name: --</div>
+                <div class="members-title">Members:</div>
+                <div id="membersList"></div>
+
+                <div class="dm-section">
+                    <div class="members-title">Direct Message:</div>
+                    <div id="dmList"></div>
+                </div>
+
+                <div class="bottom-actions">
+                    <button class="btn btn-sm btn-outline-light" id="backToRoom">Back to Room Chat</button>
+                    <button class="btn btn-sm btn-warning" id="leaveRoomBtn">Leave Room</button>
+                    <button class="btn btn-sm btn-danger" id="logoutBtnChat">Logout</button>
+                </div>
+            </div>
+
+            <!-- Main chat -->
+            <div class="chat-main">
+                <div class="chat-header">
+                    <span id="chatTitle">Room Chat</span>
+                    <span id="leaveBtn" class="btn btn-sm btn-outline-light" style="cursor:pointer;">Leave Room</span>
+                </div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="typing-indicator" id="typingIndicator"></div>
+                <div class="chat-input">
+                    <input type="text" id="msgInput" placeholder="Type your message here..." autocomplete="off">
+                    <button class="btn btn-success" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // Auth check
+        const username = localStorage.getItem('chat_username');
+        if (!username) {
+            window.location.href = '/login.html';
+        }
+        $('#displayUsername').val(username);
+
+        const socket = io();
+        let currentRoom = '';
+        let dmTarget = null; // null = room chat, string = DM username
+        let typingTimeout = null;
+
+        // --- JOIN ROOM ---
+        $('#joinBtn').on('click', function() {
+            currentRoom = $('#roomSelect').val();
+            socket.emit('joinRoom', { username, room: currentRoom });
+            $('#joinSection').hide();
+            $('#chatSection').show();
+            $('#sidebarRoom').text('Room name: ' + currentRoom);
+            $('#chatTitle').text(currentRoom + ' - Room Chat');
+            dmTarget = null;
+        });
+
+        // --- LEAVE ROOM ---
+        function leaveRoom() {
+            if (currentRoom) {
+                socket.emit('leaveRoom', { username, room: currentRoom });
+            }
+            $('#chatSection').hide();
+            $('#joinSection').show();
+            $('#chatMessages').empty();
+            $('#membersList').empty();
+            $('#dmList').empty();
+            currentRoom = '';
+            dmTarget = null;
+        }
+        $('#leaveRoomBtn').on('click', leaveRoom);
+        $('#leaveBtn').on('click', leaveRoom);
+
+        // --- LOGOUT ---
+        function logout() {
+            if (currentRoom) {
+                socket.emit('leaveRoom', { username, room: currentRoom });
+            }
+            localStorage.removeItem('chat_username');
+            localStorage.removeItem('chat_firstname');
+            localStorage.removeItem('chat_lastname');
+            window.location.href = '/login.html';
+        }
+        $('#logoutBtnJoin').on('click', logout);
+        $('#logoutBtnChat').on('click', logout);
+
+        // --- BACK TO ROOM CHAT ---
+        $('#backToRoom').on('click', function() {
+            dmTarget = null;
+            $('#chatTitle').text(currentRoom + ' - Room Chat');
+            $('#chatMessages').empty();
+            $('.dm-user').removeClass('active');
+            // Reload room messages
+            socket.emit('joinRoom', { username, room: currentRoom });
+        });
+
+        // --- RECEIVE MESSAGES ---
+        socket.on('message', function(data) {
+            if (dmTarget) return; // Don't show room messages when in DM
+            appendMessage(data);
+        });
+
+        socket.on('loadMessages', function(messages) {
+            if (dmTarget) return;
+            $('#chatMessages').empty();
+            messages.forEach(msg => appendMessage(msg));
+        });
+
+        function appendMessage(data) {
+            const isOwn = data.from_user === username;
+            const isBot = data.from_user === 'Chat App Bot';
+            let cls = '';
+            if (isOwn) cls = 'own';
+            else if (isBot) cls = 'bot';
+
+            const html = `
+                <div class="message ${cls}">
+                    <div class="msg-sender">${data.from_user} ${data.date_sent || ''}</div>
+                    <div class="msg-bubble">${escapeHtml(data.message)}</div>
+                </div>
+            `;
+            $('#chatMessages').append(html);
+            $('#chatMessages').scrollTop($('#chatMessages')[0].scrollHeight);
+        }
+
+        // --- PRIVATE MESSAGES ---
+        socket.on('privateMessage', function(data) {
+            // If currently in DM with this person, show it
+            if (dmTarget && (data.from_user === dmTarget || data.to_user === dmTarget)) {
+                appendDM(data);
+            } else if (data.from_user !== username) {
+                // Show notification badge
+                const badge = $(`.dm-user[data-user="${data.from_user}"] .dm-badge`);
+                badge.show();
+                const count = parseInt(badge.text() || '0') + 1;
+                badge.text(count);
+            }
+        });
+
+        function appendDM(data) {
+            const isOwn = data.from_user === username;
+            const html = `
+                <div class="message ${isOwn ? 'own' : ''}">
+                    <div class="msg-sender">${data.from_user} ${data.date_sent || ''}</div>
+                    <div class="msg-bubble">${escapeHtml(data.message)}</div>
+                </div>
+            `;
+            $('#chatMessages').append(html);
+            $('#chatMessages').scrollTop($('#chatMessages')[0].scrollHeight);
+        }
+
+        function openDM(targetUser) {
+            dmTarget = targetUser;
+            $('#chatTitle').text('DM with ' + targetUser);
+            $('#chatMessages').empty();
+            $('.dm-user').removeClass('active');
+            $(`.dm-user[data-user="${targetUser}"]`).addClass('active');
+            $(`.dm-user[data-user="${targetUser}"] .dm-badge`).hide().text('0');
+
+            // Load previous DMs (we'll fetch from server)
+            fetch(`/api/users/login`).catch(() => {}); // no DM history endpoint yet, messages come via socket
+        }
+
+        // --- ROOM USERS LIST ---
+        socket.on('roomUsers', function(data) {
+            $('#membersList').empty();
+            $('#dmList').empty();
+            data.users.forEach(u => {
+                $('#membersList').append(`<div class="member">${u}</div>`);
+                if (u !== username) {
+                    $('#dmList').append(`
+                        <div class="dm-user" data-user="${u}" onclick="openDM('${u}')">
+                            ${u} <span class="dm-badge">0</span>
+                        </div>
+                    `);
+                }
+            });
+        });
+
+        // --- SEND MESSAGE ---
+        function sendMessage() {
+            const msg = $('#msgInput').val().trim();
+            if (!msg) return;
+
+            if (dmTarget) {
+                socket.emit('privateMessage', {
+                    from_user: username,
+                    to_user: dmTarget,
+                    message: msg
+                });
+            } else {
+                socket.emit('chatMessage', {
+                    username,
+                    room: currentRoom,
+                    message: msg
+                });
+            }
+            socket.emit('stopTyping', { room: currentRoom });
+            $('#msgInput').val('');
+        }
+
+        $('#sendBtn').on('click', sendMessage);
+        $('#msgInput').on('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // --- TYPING INDICATOR ---
+        $('#msgInput').on('input', function() {
+            socket.emit('typing', { username, room: currentRoom });
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                socket.emit('stopTyping', { room: currentRoom });
+            }, 1500);
+        });
+
+        socket.on('typing', function(data) {
+            $('#typingIndicator').text(data.username + ' is typing...');
+        });
+
+        socket.on('stopTyping', function() {
+            $('#typingIndicator').text('');
+        });
+
+        // --- UTILITY ---
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.appendChild(document.createTextNode(text));
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
